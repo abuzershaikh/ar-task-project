@@ -171,9 +171,16 @@ class ServiceModel {
         ? rawElements.map((e) => TemplateElement.fromJson(Map<String, dynamic>.from(e as Map))).toList()
         : <TemplateElement>[];
 
+    final rawPricing = json['pricing'];
+    final pricingJson = rawPricing is Map
+        ? Map<String, dynamic>.from(rawPricing)
+        : <String, dynamic>{};
+    // The catalog's current price overrides any older nested pricing snapshot.
     final double buyerUnitPrice = parseD(
-      json['buyerUnitPrice'] ?? json['pricing']?['buyerUnitPrice'] ?? json['pricing']?['buyerPrice'],
-      5.0,
+      json['buyerUnitPrice'] ?? json['buyer_unit_price'] ??
+          pricingJson['buyerUnitPrice'] ?? pricingJson['buyer_unit_price'] ??
+          pricingJson['buyerPrice'] ?? pricingJson['unitPriceBuyer'] ?? pricingJson['price'],
+      0.0,
     );
 
     final rawAiConfig = json['aiGeneratorConfig'] ?? json['ai_generator_config'];
@@ -229,8 +236,8 @@ class ServiceModel {
       aiGeneratorEnabled: aiEnabled,
       aiGeneratorConfig: parsedAiConfig,
       currentVersion: parseI(json['currentVersion'] ?? json['version'], 1),
-      pricing: json['pricing'] != null
-          ? PricingConfig.fromJson(Map<String, dynamic>.from(json['pricing'] as Map))
+      pricing: pricingJson.isNotEmpty
+          ? PricingConfig.fromJson({...pricingJson, 'buyerPrice': buyerUnitPrice})
           : PricingConfig.calculate(
               buyerPrice: buyerUnitPrice,
               adminMarginPercent: 20,
